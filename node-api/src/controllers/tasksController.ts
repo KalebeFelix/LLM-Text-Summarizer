@@ -1,0 +1,84 @@
+import { Request, Response } from 'express';
+import { TasksService } from '../services/tasksService';
+import { createTaskSchema } from '../validators/taskValidator';
+
+export class TasksController {
+  constructor(private readonly tasksService: TasksService) {}
+
+  async create(req: Request, res: Response): Promise<void> {
+    const parsed = createTaskSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      const message = parsed.error.errors[0].message;
+      res
+        .status(400)
+        .json({ error: message });
+      return;
+    }
+
+    try {
+      const { text, lang } = parsed.data;
+      const task = await this.tasksService.createTask(text, lang);
+      res.status(201).json(task);
+    } catch (error) {
+      console.error('[TasksController.create]', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+
+  async list(_req: Request, res: Response): Promise<void> {
+    try {
+      const tasks = await this.tasksService.getAllTasks();
+      res.json(tasks);
+    } catch (error) {
+      console.error('[TasksController.list]', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+
+  async getById(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+
+    try {
+      const task = await this.tasksService.getTaskById(id);
+      res.json(task);
+    } catch (error: unknown) {
+      if (
+        error instanceof Error &&
+        (error as NodeJS.ErrnoException).code === 'NOT_FOUND'
+      ) {
+        res.status(404).json({ error: 'Task not found' });
+        return;
+      }
+      console.error('[TasksController.getById]', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+
+  async remove(req: Request, res: Response): Promise<void> {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ error: 'Invalid ID' });
+      return;
+    }
+
+    try {
+      await this.tasksService.deleteTask(id);
+      res.status(204).send();
+    } catch (error: unknown) {
+      if (
+        error instanceof Error &&
+        (error as NodeJS.ErrnoException).code === 'NOT_FOUND'
+      ) {
+        res.status(404).json({ error: 'Task not found' });
+        return;
+      }
+      console.error('[TasksController.remove]', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+}

@@ -1,19 +1,38 @@
 import os
-from langchain_openai import OpenAI
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import PromptTemplate
+
+LANGUAGE_MAP = {
+    "pt": "Portuguese",
+    "en": "English",
+    "es": "Spanish",
+}
 
 
 class LLMService:
     def __init__(self):
-        # Aqui assumimos que há uma variável de ambiente HF_TOKEN configurada.
-        self.llm = OpenAI(
+        self.llm = ChatOpenAI(
+            model="meta-llama/Meta-Llama-3-8B-Instruct",
             temperature=0.5,
             top_p=0.7,
+            max_tokens=512,
             api_key=os.getenv("HF_TOKEN"),  # type: ignore
-            base_url="https://api-inference.huggingface.co/models/Qwen/Qwen2.5-72B-Instruct/v1",
+            base_url="https://router.huggingface.co/v1",
         )
 
-    def summarize_text(self, text: str) -> str:
-        prompt = f"{text}"
+        self.prompt = PromptTemplate(
+            input_variables=["text", "language"],
+            template=(
+                "Summarize the following text concisely and translate the summary to {language}.\n"
+                "Return ONLY the summary text, no explanations or meta-text.\n\n"
+                "Text:\n{text}\n\n"
+                "Summary in {language}:"
+            ),
+        )
 
-        response = self.llm.invoke(prompt)
-        return response
+        self.chain = self.prompt | self.llm
+
+    def summarize_text(self, text: str, lang: str) -> str:
+        language = LANGUAGE_MAP.get(lang, "English")
+        result = self.chain.invoke({"text": text, "language": language})
+        return result.content.strip()

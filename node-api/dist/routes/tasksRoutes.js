@@ -1,0 +1,17 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const tasksController_1 = require("../controllers/tasksController");
+const tasksService_1 = require("../services/tasksService");
+const tasksRepository_1 = require("../repositories/tasksRepository");
+const pythonService_1 = require("../external-services/pythonService");
+const router = (0, express_1.Router)();
+const tasksRepository = new tasksRepository_1.TasksRepository();
+const pythonService = new pythonService_1.PythonService();
+const tasksService = new tasksService_1.TasksService(tasksRepository, pythonService);
+const tasksController = new tasksController_1.TasksController(tasksService);
+router.post('/', (req, res) => tasksController.create(req, res));
+router.get('/', (req, res) => tasksController.list(req, res));
+router.get('/:id', (req, res) => tasksController.getById(req, res));
+router.delete('/:id', (req, res) => tasksController.remove(req, res));
+exports.default = router;

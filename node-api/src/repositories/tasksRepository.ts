@@ -1,37 +1,26 @@
-interface Task {
-  id: number;
-  text: string;
-  summary: string | null;
-}
+import { prisma } from '../lib/prisma';
 
 export class TasksRepository {
-  private tasks: Task[] = [];
-  private currentId: number = 1;
-
-  createTask(text: string): Task {
-    const task: Task = {
-      id: this.currentId++,
-      text,
-      summary: null
-    };
-    this.tasks.push(task);
-    return task;
+  async create(data: { text: string; lang: string }) {
+    return prisma.task.create({ data });
   }
 
-  updateTask(id: number, summary: string): Task | null {
-    const taskIndex = this.tasks.findIndex(t => t.id === id);
-    if (taskIndex > -1) {
-      this.tasks[taskIndex].summary = summary;
-      return this.tasks[taskIndex];
-    }
-    return null;
+  async update(id: number, summary: string) {
+    return prisma.task.update({
+      where: { id },
+      data: { summary },
+    });
   }
 
-  getTaskById(id: number): Task | null {
-    return this.tasks.find(t => t.id === id) || null;
+  async findById(id: number) {
+    return prisma.task.findUnique({ where: { id } });
   }
 
-  getAllTasks(): Task[] {
-    return this.tasks;
+  async findAll() {
+    return prisma.task.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  async delete(id: number) {
+    return prisma.task.delete({ where: { id } });
   }
 }
